@@ -1,0 +1,77 @@
+# Default values for todo-chatbot chart
+
+# Backend configuration
+backend:
+  image:
+    repository: todo-backend
+    tag: latest
+    pullPolicy: Never
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  replicaCount: 1
+  env:
+    ENVIRONMENT: production
+    DB_POOL_SIZE: "5"
+    DB_MAX_OVERFLOW: "10"
+    DB_POOL_TIMEOUT: "30"
+    DB_POOL_RECYCLE: "3600"
+    JWT_ALGORITHM: HS256
+    ACCESS_TOKEN_EXPIRE_MINUTES: "15"
+    REFRESH_TOKEN_EXPIRE_DAYS: "7"
+
+# Frontend configuration
+frontend:
+  image:
+    repository: todo-frontend
+    tag: latest
+    pullPolicy: Never
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  replicaCount: 1
+  env:
+    NEXT_PUBLIC_API_URL: http://todo-chatbot-backend:8000/api/v1
+
+# Database configuration (external Neon PostgreSQL)
+database:
+  url: ""  # To be provided via secret
+
+# Cohere API configuration
+cohere:
+  apiKey: ""  # To be provided via secret
+  modelName: command-a-03-2025
+
+# Authentication secrets
+auth:
+  secretKey: ""  # To be provided via secret
+  betterAuthSecret: ""  # To be provided via secret
+
+# OAuth settings (optional)
+oauth:
+  google:
+    clientId: ""
+    clientSecret: ""
+  github:
+    clientId: ""
+    clientSecret: ""
+
+# Secrets configuration (these will be base64 encoded in the secret)
+secrets:
+  databaseUrl: ""  # If empty, will use placeholder
+  secretKey: ""    # If empty, will use placeholder
+  betterAuthSecret: ""  # If empty, will use placeholder

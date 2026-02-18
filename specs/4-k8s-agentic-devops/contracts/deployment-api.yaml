@@ -1,0 +1,207 @@
+openapi: 3.0.0
+info:
+  title: Cloud-Native AI Todo Chatbot Deployment API
+  description: API contracts for deploying and managing the Todo Chatbot application in Kubernetes
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+paths:
+  /api/deploy:
+    post:
+      summary: Deploy the Todo Chatbot application
+      description: Initiates deployment of the Todo Chatbot to the Kubernetes cluster
+      operationId: deployApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                namespace:
+                  type: string
+                  description: Kubernetes namespace for deployment
+                replicas:
+                  type: integer
+                  description: Number of replicas for each service
+                values:
+                  type: object
+                  description: Helm values overrides
+              required:
+                - namespace
+      responses:
+        '200':
+          description: Deployment initiated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    description: Deployment status
+                  jobId:
+                    type: string
+                    description: Job identifier for tracking deployment
+        '400':
+          description: Invalid request parameters
+        '500':
+          description: Deployment failed
+
+  /api/status/{namespace}:
+    get:
+      summary: Get deployment status
+      description: Retrieves the current status of the Todo Chatbot deployment
+      operationId: getDeploymentStatus
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Kubernetes namespace
+      responses:
+        '200':
+          description: Deployment status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pods:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        status:
+                          type: string
+                        ready:
+                          type: boolean
+                  services:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        type:
+                          type: string
+                        ports:
+                          type: array
+                          items:
+                            type: integer
+        '404':
+          description: Namespace not found
+        '500':
+          description: Failed to retrieve status
+
+  /api/scale:
+    post:
+      summary: Scale application services
+      description: Scales the frontend or backend services to the specified number of replicas
+      operationId: scaleServices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                service:
+                  type: string
+                  enum: [frontend, backend]
+                  description: Service to scale
+                replicas:
+                  type: integer
+                  description: Number of replicas
+              required:
+                - service
+                - replicas
+      responses:
+        '200':
+          description: Scaling initiated successfully
+        '400':
+          description: Invalid request parameters
+        '500':
+          description: Scaling failed
+
+  /api/diagnose:
+    post:
+      summary: Diagnose deployment issues
+      description: Runs diagnostic checks on the deployed application
+      operationId: diagnoseDeployment
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                check:
+                  type: string
+                  enum: [pods, services, networking, all]
+                  description: Type of diagnostic check to run
+      responses:
+        '200':
+          description: Diagnostic results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        description:
+                          type: string
+                        severity:
+                          type: string
+                          enum: [low, medium, high, critical]
+                        recommendation:
+                          type: string
+        '500':
+          description: Diagnostic failed
+
+components:
+  schemas:
+    DeploymentStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed]
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ServiceInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        clusterIP:
+          type: string
+        ports:
+          type: array
+          items:
+            type: object
+            properties:
+              port:
+                type: integer
+              targetPort:
+                type: integer
+              protocol:
+                type: string
